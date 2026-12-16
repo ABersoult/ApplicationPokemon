@@ -33,7 +33,7 @@ func env(name string, def string) string {
 
 func main() {
 	addr := env("ADDR", "0.0.0.0")
-	port := env("PORT", "8080")
+	port := env("PORT", "8082")
 	listen := fmt.Sprintf("%s:%s", addr, port)
 
 	log.Printf("starting quelpoke app on http://%s", listen)
@@ -82,7 +82,7 @@ func index(w http.ResponseWriter, r *http.Request) {
 func pokemonID(name string, m uint64) uint64 {
 	hasher := sha1.New()
 	hasher.Write([]byte(name))
-	return binary.BigEndian.Uint64(hasher.Sum(nil)) % m + 1
+	return binary.BigEndian.Uint64(hasher.Sum(nil))%m + 1
 }
 
 func pokemonName(id uint64) (string, error) {
