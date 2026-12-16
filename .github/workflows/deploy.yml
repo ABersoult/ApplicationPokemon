@@ -39,6 +39,6 @@ jobs:
               docker pull ${{ env.IMAGE }}:latest &&
               (docker rm -f quelpoke || true) &&
               docker run -d --name quelpoke --restart unless-stopped \
-                -p 8082:8080 \
+                -p 80:8080 \
                 ${{ env.IMAGE }}:latest
             "
