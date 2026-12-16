@@ -1,3 +1,3 @@
 FROM golang:1.27                                   
-COPY quelpoke/quelpoke/ .
+COPY . .
 CMD ["go", "run", "main.go"]
