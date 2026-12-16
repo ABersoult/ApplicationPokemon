@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: arthurkaan
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quelpoke
+  namespace: arthurkaan
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: quelpoke
+  template:
+    metadata:
+      labels:
+        app: quelpoke
+    spec:
+      containers:
+        - name: quelpoke
+          image: IMAGE_PLACEHOLDER
+          ports:
+            - containerPort: 8082
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: quelpoke
+  namespace: arthurkaan
+spec:
+  type: LoadBalancer
+  selector:
+    app: quelpoke
+  ports:
+    - port: 80
+      targetPort: 8082
