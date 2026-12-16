@@ -37,6 +37,6 @@ jobs:
 
       - name: Deploy sur Kubernetes
         run: |
-          sed -i "s|IMAGE_PLACEHOLDER|${{ env.IMAGE }}:${{ github.sha }}|" .\manifest.yaml
-          kubectl apply -f .\manifest.yaml
+          sed -i "s|IMAGE_PLACEHOLDER|${{ env.IMAGE }}:${{ github.sha }}|" kubernetes/manifest.yaml
+          kubectl apply -f kubernetes/manifest.yaml
           kubectl rollout status deployment/quelpoke -n arthurkaan
