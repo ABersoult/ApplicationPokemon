@@ -11,32 +11,70 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: google-github-actions/auth@v2
+    steps:
+      # Récupération du code
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Authentification Google Cloud
+      - name: Authentification Google Cloud
+        uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
 
-      - uses: google-github-actions/setup-gcloud@v2
+      # Installation de Google Cloud SDK et plugin GKE
+      - name: Configuration Google Cloud
+        uses: google-github-actions/setup-gcloud@v2
         with:
           install_components: gke-gcloud-auth-plugin
 
+      # Connexion à Artifact Registry
       - name: Login Artifact Registry
         run: gcloud auth configure-docker ${{ env.REGISTRY }} --quiet
 
+      # Construction et publication de l'image Docker
       - name: Build et push
         run: |
           docker build -t ${{ env.IMAGE }}:${{ github.sha }} .
           docker push ${{ env.IMAGE }}:${{ github.sha }}
 
-      - uses: google-github-actions/get-gke-credentials@v2
+      # Installation de Helm
+      - name: Installer Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.17.3
+
+      # Connexion au cluster Kubernetes GKE
+      - name: Connexion au cluster GKE
+        uses: google-github-actions/get-gke-credentials@v2
         with:
           cluster_name: ${{ vars.GKE_CLUSTER }}
           location: ${{ vars.GKE_LOCATION }}
 
-      - name: Deploy sur Kubernetes
+      # Vérification du Chart Helm
+      - name: Vérifier le Helm Chart
         run: |
-          sed -i "s|IMAGE_PLACEHOLDER|${{ env.IMAGE }}:${{ github.sha }}|" kubernetes/manifest.yaml
-          kubectl apply -f kubernetes/manifest.yaml
-          kubectl rollout status deployment/quelpoke -n arthurkaan
+          helm lint ./helm/quelpoke
+          helm template quelpoke ./helm/quelpoke \
+            --namespace arthurkaan \
+            --set image.repository="${{ env.IMAGE }}" \
+            --set image.tag="${{ github.sha }}"
+
+      # Déploiement de l'application avec Helm
+      - name: Déployer avec Helm
+        run: |
+          helm upgrade --install quelpoke ./helm/quelpoke \
+            --namespace arthurkaan \
+            --set image.repository="${{ env.IMAGE }}" \
+            --set image.tag="${{ github.sha }}" \
+            --force-conflicts \
+            --wait \
+            --timeout 5m
+
+      # Vérification du déploiement
+      - name: Vérifier le déploiement
+        run: |
+          helm status quelpoke -n arthurkaan
+          kubectl get pods -n arthurkaan
+          kubectl get httproute quelpoke -n arthurkaan
