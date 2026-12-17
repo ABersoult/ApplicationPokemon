@@ -37,7 +37,12 @@ jobs:
       - name: Installer Helm
         uses: azure/setup-helm@v4
         with:
-          version: v3.17.3
+          version: v4.3.3
+      
+      - name: Vérifier Helm
+        run: |
+          helm version
+          helm upgrade --help
 
       - name: Connexion au cluster GKE
         uses: google-github-actions/get-gke-credentials@v3
