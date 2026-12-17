@@ -1,30 +1,350 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quel POKéMON es-tu ? ({{ .Version }})</title>
+    <base href="/quelpoke-arthurkaan/">
+    <title>Tekken 8 : historique de combats</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #14111a; --panel: #1d1926; --line: #322c42; --text: #f1ece4; --muted: #9d96ae;
+            --win: #4cc38a; --loss: #e5484d; --gold: #f2b84b;
+            --head: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+            --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--body); line-height: 1.5; }
+        .wrap { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1.2rem 3rem; }
+        h1, h2 { font-family: var(--head); font-weight: 800; margin: 0; letter-spacing: .01em; }
+        h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1; }
+        h2 { font-size: 1.5rem; margin-bottom: .6rem; }
+        .sub { color: var(--muted); margin: .3rem 0 1.2rem; }
+        form.search { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: .8rem; }
+        input, select, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .55rem .7rem; }
+        input[type=text] { flex: 1 1 16rem; }
+        button { cursor: pointer; font-weight: 700; }
+        button.primary { background: var(--loss); border-color: var(--loss); }
+        button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        #status { color: var(--muted); min-height: 1.5rem; margin-bottom: 1rem; }
+        #status.err { color: var(--loss); }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .8rem; margin-bottom: 1.2rem; }
+        .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .8rem 1rem; }
+        .card b { display: block; font-family: var(--head); font-size: 2rem; line-height: 1.1; }
+        .card span { color: var(--muted); font-size: .9rem; }
+        .filters { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1.2rem; align-items: center; }
+        .grid2 { display: grid; gap: 1rem; grid-template-columns: 1fr; margin-bottom: 1.2rem; }
+        @media (min-width: 52rem) { .grid2 { grid-template-columns: 1fr 1fr; } }
+        .grid2 > [hidden] { display: none; }
+        .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+        th { text-align: left; color: var(--muted); font-weight: 500; padding: .3rem .5rem; }
+        td { padding: .4rem .5rem; border-top: 1px solid var(--line); white-space: nowrap; }
+        tr.click { cursor: pointer; }
+        tr.click:hover td { background: rgba(255, 255, 255, .04); }
+        tr.sel td { background: rgba(242, 184, 75, .12); }
+        .bar { display: inline-block; width: 5rem; height: .5rem; background: var(--loss); border-radius: 9px; overflow: hidden; vertical-align: middle; margin-right: .4rem; }
+        .bar i { display: block; height: 100%; background: var(--win); }
+        .w { color: var(--win); font-weight: 700; } .l { color: var(--loss); font-weight: 700; } .u { color: var(--muted); }
+        .muted { color: var(--muted); }
+        dialog#secret { width: min(64rem, 94vw); max-height: 90vh; background: var(--panel); color: var(--text); border: 1px solid var(--gold); border-radius: 10px; padding: 1.2rem; }
+        dialog#secret::backdrop { background: rgba(8, 6, 12, .88); }
+        #s-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: .8rem; }
+        #s-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .6rem; }
+        #s-grid img, #s-grid video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; cursor: pointer; border: 1px solid var(--line); background: #08060c; }
+        #s-light { position: fixed; inset: 0; background: rgba(8, 6, 12, .96); display: flex; align-items: center; justify-content: center; z-index: 10; }
+        #s-light[hidden] { display: none; }
+        #s-light img, #s-light video { max-width: 92vw; max-height: 86vh; width: auto; height: auto; border-radius: 6px; }
+        #s-light button { position: absolute; }
+        #s-prev { left: 1rem; } #s-next { right: 1rem; } #s-lclose { top: 1rem; right: 1rem; }
+        footer { color: var(--muted); font-size: .8rem; margin-top: 2rem; }
+        a { color: var(--gold); }
+    </style>
 </head>
 
 <body>
-    <div style="margin-left: auto; margin-right: auto; width: 30%;">
-        <h1 style="display: block; margin-left: auto; margin-right: auto; width: fit-content; color: darkslategrey;">
-            Quel Pokémon es-tu ? ({{ .Version }})</h1>
-        <img width="100%"
-            src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/{{.PokemonID}}.png">
-        <h2 style="display: block; margin-left: auto; margin-right: auto; width: fit-content; color: rgb(30, 64, 64);">
-            {{ .PokemonName }}</h1>
-            <div>
-                <form action="" method="GET">
-                    <label style="margin-bottom: 2em;" for="name">Votre prénom</label>
-                    <input style="margin-bottom: 2em; width: 100%;" type="text" name="name" id="name" value="{{.Name}}">
-                    <button type="submit"
-                        style="display: block; margin-left: auto; margin-right: auto; width: 33%; padding: 1em; color: rgb(30, 37, 37); background-color: bisque;">
-                        Découvrez votre pokémon</button>
-                </form>
+    <div class="wrap">
+        <h1>Tekken 8 : ton historique de combats</h1>
+        <p class="sub">Combats classés enregistrés par Wavu Wank{{ if .MainChar }}, uniquement avec {{ .MainChar }}{{ end }}. Filtre par adversaire, matchup ou résultat.</p>
+
+        <div id="status" role="status"></div>
+
+        <div id="content" hidden>
+            <h2 id="pname"></h2>
+            <div class="cards">
+                <div class="card"><b id="c-games">0</b><span>combats affichés</span></div>
+                <div class="card"><b id="c-rate">0%</b><span>victoires</span></div>
+                <div class="card"><b id="c-rating">-</b><span>dernier rating connu</span></div>
+                <div class="card"><b id="c-streak">-</b><span>série en cours</span></div>
             </div>
+
+            <div class="filters">
+                <label {{ if .MainChar }}hidden{{ end }}>Mon perso <select id="f-mine"></select></label>
+                <label>Perso adverse <select id="f-opp"></select></label>
+                <label>Résultat
+                    <select id="f-res">
+                        <option value="">Tous</option>
+                        <option value="win">Victoires</option>
+                        <option value="loss">Défaites</option>
+                    </select>
+                </label>
+                <input type="text" id="f-q" aria-label="Pseudo de l'adversaire" placeholder="Pseudo adverse">
+                <button type="button" id="reset">Réinitialiser</button>
+            </div>
+
+            <div class="grid2">
+                <div class="panel" {{ if .MainChar }}hidden{{ end }}><h2>Par personnage</h2><table id="t-mine"></table></div>
+                <div class="panel"><h2>Matchups</h2><table id="t-opp"></table></div>
+            </div>
+
+            <div class="panel"><h2>Combats</h2><table id="t-games"></table></div>
+        </div>
+
+        <footer>Données : <a href="https://wank.wavu.wiki" target="_blank" rel="noopener">Wavu Wank</a>. Site non affilié à Bandai Namco. Version {{ .Version }}</footer>
     </div>
+
+    <dialog id="secret" aria-label="Zone secrète">
+        <div id="s-top"><h2>Zone secrète</h2><button type="button" id="s-close">Fermer</button></div>
+        <form id="s-code" hidden>
+            <input type="password" id="s-pass" aria-label="Code secret" placeholder="Code secret" autocomplete="off">
+            <button type="submit" class="primary">Entrer</button>
+        </form>
+        <p id="s-msg" class="muted"></p>
+        <div id="s-grid"></div>
+        <div id="s-light" hidden>
+            <button type="button" id="s-prev" aria-label="Média précédent">&lt;</button>
+            <img id="s-big" alt="">
+            <video id="s-big-video" controls playsinline preload="metadata" hidden></video>
+            <button type="button" id="s-next" aria-label="Média suivant">&gt;</button>
+            <button type="button" id="s-lclose" aria-label="Fermer le média">Fermer</button>
+        </div>
+    </dialog>
+
+    <script>
+        (function () {
+            var $ = function (s) { return document.querySelector(s); };
+            var games = [];
+            var f = { mine: "", opp: "", res: "", q: "" };
+
+            function esc(s) {
+                return String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+            }
+            function pct(w, n) { return n ? Math.round(w * 1000 / n) / 10 : 0; }
+
+            function pass(g, skip) {
+                if (skip !== "mine" && f.mine && g.me.char !== f.mine) return false;
+                if (skip !== "opp" && f.opp && g.opp.char !== f.opp) return false;
+                if (f.res && g.result !== f.res) return false;
+                if (f.q && g.opp.name.toLowerCase().indexOf(f.q.toLowerCase()) < 0) return false;
+                return true;
+            }
+
+            function agg(list, getKey) {
+                var map = {};
+                list.forEach(function (g) {
+                    var k = getKey(g) || "?";
+                    var o = map[k] || (map[k] = { k: k, n: 0, w: 0 });
+                    if (g.result === "unknown") return;
+                    o.n++;
+                    if (g.result === "win") o.w++;
+                });
+                return Object.keys(map).map(function (k) { return map[k]; })
+                    .filter(function (o) { return o.n > 0; })
+                    .sort(function (a, b) { return b.n - a.n; });
+            }
+
+            function table(sel, rows, key) {
+                var h = '<tr><th>Perso</th><th>Combats</th><th>Victoires</th></tr>';
+                rows.forEach(function (o) {
+                    var p = pct(o.w, o.n);
+                    h += '<tr class="click' + (f[key] === o.k ? ' sel' : '') + '" data-k="' + esc(o.k) + '"><td>' + esc(o.k) +
+                        '</td><td>' + o.n + '</td><td><span class="bar"><i style="width:' + p + '%"></i></span>' + p + '%</td></tr>';
+                });
+                var el = $(sel);
+                el.innerHTML = h;
+                el.querySelectorAll("tr.click").forEach(function (tr) {
+                    tr.addEventListener("click", function () {
+                        var v = tr.dataset.k;
+                        f[key] = f[key] === v ? "" : v;
+                        $(key === "mine" ? "#f-mine" : "#f-opp").value = f[key];
+                        render();
+                    });
+                });
+            }
+
+            function fillSelect(sel, key, list, getKey) {
+                var counts = agg(list, getKey);
+                var h = '<option value="">Tous</option>';
+                counts.forEach(function (o) { h += '<option value="' + esc(o.k) + '">' + esc(o.k) + ' (' + o.n + ')</option>'; });
+                $(sel).innerHTML = h;
+                $(sel).value = f[key];
+            }
+
+            function render() {
+                var list = games.filter(function (g) { return pass(g); });
+                var known = list.filter(function (g) { return g.result !== "unknown"; });
+                var wins = known.filter(function (g) { return g.result === "win"; }).length;
+
+                $("#c-games").textContent = list.length;
+                $("#c-rate").textContent = pct(wins, known.length) + "%";
+
+                var withRating = games.find(function (g) { return g.me.rating > 0; });
+                $("#c-rating").textContent = withRating ? Math.round(withRating.me.rating) : "-";
+
+                var streak = "-";
+                if (known.length) {
+                    var first = known[0].result, n = 0;
+                    for (var i = 0; i < known.length && known[i].result === first; i++) n++;
+                    streak = n + (first === "win" ? " V" : " D");
+                }
+                $("#c-streak").textContent = streak;
+
+                table("#t-mine", agg(games.filter(function (g) { return pass(g, "mine"); }), function (g) { return g.me.char; }), "mine");
+                table("#t-opp", agg(games.filter(function (g) { return pass(g, "opp"); }), function (g) { return g.opp.char; }), "opp");
+
+                var h = '<tr><th>Date</th><th>Mon perso</th><th>Adversaire</th><th>Perso adverse</th><th>Manches</th><th>Résultat</th></tr>';
+                list.slice(0, 200).forEach(function (g) {
+                    var d = g.at ? new Date(g.at * 1000).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+                    var cls = g.result === "win" ? "w" : g.result === "loss" ? "l" : "u";
+                    var txt = g.result === "win" ? "Victoire" : g.result === "loss" ? "Défaite" : "?";
+                    h += '<tr><td class="muted">' + d + '</td><td>' + esc(g.me.char) + '</td><td>' + esc(g.opp.name) + '</td><td>' + esc(g.opp.char) +
+                        '</td><td>' + g.me.rounds + ' - ' + g.opp.rounds + '</td><td class="' + cls + '">' + txt + '</td></tr>';
+                });
+                if (!list.length) h += '<tr><td colspan="6" class="muted">Aucun combat avec ces filtres.</td></tr>';
+                $("#t-games").innerHTML = h;
+            }
+
+            function status(msg, isErr) {
+                var s = $("#status");
+                s.textContent = msg;
+                s.className = isErr ? "err" : "";
+            }
+
+            function load() {
+                status("Chargement...", false);
+                $("#content").hidden = true;
+                fetch("api/player")
+                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                    .then(function (res) {
+                        if (!res.ok) { status(res.j.error || "Erreur", true); return; }
+                        games = res.j.games || [];
+                        f = { mine: "", opp: "", res: "", q: "" };
+                        $("#f-res").value = ""; $("#f-q").value = "";
+                        $("#pname").textContent = res.j.name || res.j.id;
+                        fillSelect("#f-mine", "mine", games, function (g) { return g.me.char; });
+                        fillSelect("#f-opp", "opp", games, function (g) { return g.opp.char; });
+                        status(games.length + " combats chargés.", false);
+                        $("#content").hidden = false;
+                        render();
+                    })
+                    .catch(function () { status("Impossible de joindre le serveur.", true); });
+            }
+
+            $("#f-mine").addEventListener("change", function (e) { f.mine = e.target.value; render(); });
+            $("#f-opp").addEventListener("change", function (e) { f.opp = e.target.value; render(); });
+            $("#f-res").addEventListener("change", function (e) { f.res = e.target.value; render(); });
+            $("#f-q").addEventListener("input", function (e) { f.q = e.target.value; render(); });
+            $("#reset").addEventListener("click", function () {
+                f = { mine: "", opp: "", res: "", q: "" };
+                $("#f-mine").value = ""; $("#f-opp").value = ""; $("#f-res").value = ""; $("#f-q").value = "";
+                render();
+            });
+
+            load();
+
+            // ----- Zone secrète : 5 clics rapprochés sur le titre -----
+            var dlg = $("#secret"), photos = [], cur = 0, clicks = 0, timer = null;
+
+            $("h1").addEventListener("click", function () {
+                clicks++;
+                clearTimeout(timer);
+                timer = setTimeout(function () { clicks = 0; }, 1500);
+                if (clicks >= 5) { clicks = 0; dlg.showModal(); loadPhotos(""); }
+            });
+
+            function loadPhotos(code) {
+                $("#s-msg").textContent = "Chargement...";
+                $("#s-grid").innerHTML = "";
+                fetch("api/photos" + (code ? "?code=" + encodeURIComponent(code) : ""))
+                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                    .then(function (res) {
+                        if (!res.ok) {
+                            $("#s-code").hidden = false;
+                            $("#s-msg").textContent = code ? "Code incorrect." : "Entre le code pour continuer.";
+                            $("#s-pass").focus();
+                            return;
+                        }
+                        $("#s-code").hidden = true;
+                        photos = res.j.photos || [];
+                        $("#s-msg").textContent = photos.length ? "" : "Aucun média pour l'instant.";
+                        photos.forEach(function (src, i) {
+                            var isVideo = /\.(mp4|webm)(?:[?#]|$)/i.test(src);
+                            var media = document.createElement(isVideo ? "video" : "img");
+                            media.src = src;
+                            if (isVideo) {
+                                media.muted = true;
+                                media.playsInline = true;
+                                media.preload = "metadata";
+                                media.setAttribute("aria-label", "Lire la vidéo " + (i + 1));
+                            } else {
+                                media.loading = "lazy";
+                                media.alt = "Photo " + (i + 1);
+                            }
+                            media.addEventListener("click", function () { show(i); });
+                            $("#s-grid").appendChild(media);
+                        });
+                    })
+                    .catch(function () { $("#s-msg").textContent = "Impossible de charger les médias."; });
+            }
+
+            function show(i) {
+                if (!photos.length) return;
+                cur = (i + photos.length) % photos.length;
+                var src = photos[cur];
+                var isVideo = /\.(mp4|webm)(?:[?#]|$)/i.test(src);
+                var bigImage = $("#s-big");
+                var bigVideo = $("#s-big-video");
+                bigVideo.pause();
+                bigVideo.removeAttribute("src");
+                bigVideo.load();
+                bigImage.hidden = isVideo;
+                bigVideo.hidden = !isVideo;
+                if (isVideo) {
+                    bigVideo.src = src;
+                    bigVideo.load();
+                    var playAttempt = bigVideo.play();
+                    if (playAttempt && playAttempt.catch) playAttempt.catch(function () {});
+                } else {
+                    bigImage.src = src;
+                }
+                $("#s-light").hidden = false;
+            }
+
+            function closeLightbox() {
+                $("#s-light").hidden = true;
+                var video = $("#s-big-video");
+                video.pause();
+                video.removeAttribute("src");
+                video.load();
+            }
+
+            $("#s-code").addEventListener("submit", function (e) { e.preventDefault(); loadPhotos($("#s-pass").value); });
+            $("#s-close").addEventListener("click", function () { dlg.close(); });
+            $("#s-lclose").addEventListener("click", closeLightbox);
+            $("#s-prev").addEventListener("click", function () { show(cur - 1); });
+            $("#s-next").addEventListener("click", function () { show(cur + 1); });
+            dlg.addEventListener("close", function () { closeLightbox(); $("#s-grid").innerHTML = ""; });
+            document.addEventListener("keydown", function (e) {
+                if ($("#s-light").hidden) return;
+                if (e.key === "ArrowLeft") show(cur - 1);
+                else if (e.key === "ArrowRight") show(cur + 1);
+                else if (e.key === "Escape") { e.preventDefault(); closeLightbox(); }
+            });
+        })();
+    </script>
 </body>
 
 </html>
