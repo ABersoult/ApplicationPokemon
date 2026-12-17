@@ -13,46 +13,38 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # Récupération du code
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      # Authentification Google Cloud
       - name: Authentification Google Cloud
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@v3
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
 
-      # Installation de Google Cloud SDK et plugin GKE
       - name: Configuration Google Cloud
-        uses: google-github-actions/setup-gcloud@v2
+        uses: google-github-actions/setup-gcloud@v3
         with:
           install_components: gke-gcloud-auth-plugin
 
-      # Connexion à Artifact Registry
       - name: Login Artifact Registry
         run: gcloud auth configure-docker ${{ env.REGISTRY }} --quiet
 
-      # Construction et publication de l'image Docker
       - name: Build et push
         run: |
           docker build -t ${{ env.IMAGE }}:${{ github.sha }} .
           docker push ${{ env.IMAGE }}:${{ github.sha }}
 
-      # Installation de Helm
       - name: Installer Helm
         uses: azure/setup-helm@v4
         with:
           version: v3.17.3
 
-      # Connexion au cluster Kubernetes GKE
       - name: Connexion au cluster GKE
-        uses: google-github-actions/get-gke-credentials@v2
+        uses: google-github-actions/get-gke-credentials@v3
         with:
           cluster_name: ${{ vars.GKE_CLUSTER }}
           location: ${{ vars.GKE_LOCATION }}
 
-      # Vérification du Chart Helm
       - name: Vérifier le Helm Chart
         run: |
           helm lint ./helm/quelpoke
@@ -61,7 +53,6 @@ jobs:
             --set image.repository="${{ env.IMAGE }}" \
             --set image.tag="${{ github.sha }}"
 
-      # Déploiement de l'application avec Helm
       - name: Déployer avec Helm
         run: |
           helm upgrade --install quelpoke ./helm/quelpoke \
@@ -72,7 +63,6 @@ jobs:
             --wait \
             --timeout 5m
 
-      # Vérification du déploiement
       - name: Vérifier le déploiement
         run: |
           helm status quelpoke -n arthurkaan
