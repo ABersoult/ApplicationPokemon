@@ -1,0 +1,7 @@
+
+apiVersion: v2
+name: quelpoke
+description: Helm chart pour l'application Tekken8 sur GKE
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

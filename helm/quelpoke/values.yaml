@@ -1,0 +1,24 @@
+
+replicaCount: 1
+
+image:
+  repository: europe-west9-docker.pkg.dev/cs-poc-hpzdycpiqjyvinhrczvlwcn/quelpoke-billie/quelpoke:latest
+  tag: latest
+  pullPolicy: IfNotPresent
+
+container:
+  port: 8082
+
+service:
+  type: ClusterIP
+  port: 80
+
+app:
+  photosDir: /app/photos
+
+route:
+  enabled: true
+  hostname: quelpoke.copy-paste.pro
+  path: /quelpoke-arthurkaan
+  gatewayName: external-http-gateway
+  gatewayNamespace: infra
