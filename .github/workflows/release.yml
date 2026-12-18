@@ -25,7 +25,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Vérifier la version
+      - name: Récupérer et appliquer la version Git
         id: version
         shell: bash
         run: |
@@ -33,26 +33,20 @@ jobs:
 
           if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Tag invalide : $VERSION"
-            echo "Format attendu : v1.0.0"
             exit 1
           fi
 
           APP_VERSION="${VERSION#v}"
-          CHART_VERSION=$(grep '^version:' helm/quelpoke/Chart.yaml | awk '{print $2}')
-          CHART_APP_VERSION=$(grep '^appVersion:' helm/quelpoke/Chart.yaml | awk '{print $2}' | tr -d '"')
-
-          if [[ "$CHART_VERSION" != "$APP_VERSION" ]]; then
-            echo "La version du Chart ($CHART_VERSION) ne correspond pas à $APP_VERSION"
-            exit 1
-          fi
-
-          if [[ "$CHART_APP_VERSION" != "$APP_VERSION" ]]; then
-            echo "La version de l'application ($CHART_APP_VERSION) ne correspond pas à $APP_VERSION"
-            exit 1
-          fi
 
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
+
+          sed -i "s/^version:.*/version: ${APP_VERSION}/" helm/quelpoke/Chart.yaml
+          sed -i "s/^appVersion:.*/appVersion: \"${APP_VERSION}\"/" helm/quelpoke/Chart.yaml
+
+          echo "Version Git : $VERSION"
+          echo "Version Helm : $APP_VERSION"
+          cat helm/quelpoke/Chart.yaml
 
       - name: Authentification Google Cloud
         uses: google-github-actions/auth@v3
