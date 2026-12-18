@@ -341,7 +341,7 @@ func index(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := map[string]string{
-		"Version":  env("VERSION", "dev"),
+		"Version":  env("APP_VERSION", "dev"),
 		"MainChar": mainChar(),
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

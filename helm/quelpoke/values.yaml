@@ -2,8 +2,8 @@
 replicaCount: 1
 
 image:
-  repository: europe-west9-docker.pkg.dev/cs-poc-hpzdycpiqjyvinhrczvlwcn/quelpoke-billie/quelpoke:latest
-  tag: latest
+  repository: europe-west9-docker.pkg.dev/cs-poc-hpzdycpiqjyvinhrczvlwcn/quelpoke-billie/quelpoke
+  tag: "1.0.0"
   pullPolicy: IfNotPresent
 
 container:

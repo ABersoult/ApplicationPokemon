@@ -1,0 +1,118 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quelpoke-production
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ${{ vars.ARTIFACT_LOCATION }}-docker.pkg.dev
+  IMAGE: ${{ vars.ARTIFACT_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.ARTIFACT_REPO_ID }}/quelpoke
+
+jobs:
+  release:
+    name: Build, publish and deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Vérifier la version
+        id: version
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Tag invalide : $VERSION"
+            echo "Format attendu : v1.0.0"
+            exit 1
+          fi
+
+          APP_VERSION="${VERSION#v}"
+          CHART_VERSION=$(grep '^version:' helm/quelpoke/Chart.yaml | awk '{print $2}')
+          CHART_APP_VERSION=$(grep '^appVersion:' helm/quelpoke/Chart.yaml | awk '{print $2}' | tr -d '"')
+
+          if [[ "$CHART_VERSION" != "$APP_VERSION" ]]; then
+            echo "La version du Chart ($CHART_VERSION) ne correspond pas à $APP_VERSION"
+            exit 1
+          fi
+
+          if [[ "$CHART_APP_VERSION" != "$APP_VERSION" ]]; then
+            echo "La version de l'application ($CHART_APP_VERSION) ne correspond pas à $APP_VERSION"
+            exit 1
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Authentification Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Configuration Google Cloud
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: gke-gcloud-auth-plugin
+
+      - name: Connexion à Artifact Registry
+        run: |
+          gcloud auth configure-docker "$REGISTRY" --quiet
+
+      - name: Construire et publier les images Docker
+        run: |
+          docker build \
+            -t "$IMAGE:${{ steps.version.outputs.version }}" \
+            -t "$IMAGE:${GITHUB_SHA}" \
+            .
+
+          docker push "$IMAGE:${{ steps.version.outputs.version }}"
+          docker push "$IMAGE:${GITHUB_SHA}"
+
+      - name: Installer Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v4.3.3
+
+      - name: Connexion au cluster GKE
+        uses: google-github-actions/get-gke-credentials@v3
+        with:
+          cluster_name: ${{ vars.GKE_CLUSTER }}
+          location: ${{ vars.GKE_LOCATION }}
+
+      - name: Valider le Chart
+        run: |
+          helm lint ./helm/quelpoke
+
+          helm template quelpoke ./helm/quelpoke \
+            --namespace arthurkaan \
+            --set image.repository="$IMAGE" \
+            --set image.tag="${{ steps.version.outputs.version }}"
+
+      - name: Déployer sur GKE
+        run: |
+          helm upgrade --install quelpoke ./helm/quelpoke \
+            --namespace arthurkaan \
+            --set image.repository="$IMAGE" \
+            --set image.tag="${{ steps.version.outputs.version }}" \
+            --server-side=true \
+            --force-conflicts \
+            --wait \
+            --timeout 5m
+
+      - name: Vérifier le déploiement
+        run: |
+          helm status quelpoke -n arthurkaan
+          helm history quelpoke -n arthurkaan
+          kubectl get deployment quelpoke -n arthurkaan
+          kubectl get pods -n arthurkaan
+          kubectl get httproute quelpoke -n arthurkaan

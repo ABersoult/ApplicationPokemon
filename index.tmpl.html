@@ -103,7 +103,21 @@
             <div class="panel"><h2>Combats</h2><table id="t-games"></table></div>
         </div>
 
-        <footer>Données : <a href="https://wank.wavu.wiki" target="_blank" rel="noopener">Wavu Wank</a>. Site non affilié à Bandai Namco. Version {{ .Version }}</footer>
+        <footer>
+            Données :
+            <a href="https://wank.wavu.wiki" target="_blank" rel="noopener">Wavu Wank</a>.
+            Site non affilié à Bandai Namco.
+            <span class="version">Version {{ .Version }}</span>
+        </footer>
+        .version {
+            display: inline-block;
+            margin-left: .5rem;
+            padding: .15rem .5rem;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            color: var(--gold);
+            font-weight: 700;
+        }
     </div>
 
     <dialog id="secret" aria-label="Zone secrète">
