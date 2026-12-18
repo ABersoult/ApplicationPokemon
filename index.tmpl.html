@@ -70,12 +70,30 @@
             color: var(--gold);
             font-weight: 700;
         }
+        .top-version {
+            display: flex;
+            align-items: center;
+            gap: .6rem;
+            margin-bottom: 1rem;
+            font-size: 1.4rem;
+            font-weight: 800;
+        }
+        .top-version span {
+            font-size: .7rem;
+            color: var(--gold);
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            padding: .2rem .55rem;
+        }
         a { color: var(--gold); }
     </style>
 </head>
 
 <body>
     <div class="wrap">
+        <div class="top-version">
+            Quelpoke <span>v{{ .Version }}</span>
+        </div>
         <h1>Tekken 8 : ton historique de combats</h1>
         <p class="sub">Combats classés enregistrés par Wavu Wank{{ if .MainChar }}, uniquement avec {{ .MainChar }}{{ end }}. Filtre par adversaire, matchup ou résultat.</p>
 
@@ -116,7 +134,6 @@
             Données :
             <a href="https://wank.wavu.wiki" target="_blank" rel="noopener">Wavu Wank</a>.
             Site non affilié à Bandai Namco.
-            <span class="version">Version {{ .Version }}</span>
         </footer>
     </div>
 
